@@ -16,9 +16,14 @@ var HIDE_LOCATION = ["Red Sanders", "Sandalwood"];
 // -------------------------------------------------------------------------------------------
 
 var SHEET = "Submissions";
-var HEADERS = ["Time", "Photo", "Plant", "Contributor", "Suggested by Pl@ntNet", "Name check", "Approved",
-               "Reviewer note", "Location", "Contributor's note", "Latitude", "Longitude", "Accuracy (m)", "File ID", "Open photo"];
-var COL = { time: 1, photo: 2, plant: 3, by: 4, ai: 5, check: 6, approved: 7, reviewNote: 8, map: 9, note: 10, lat: 11, lng: 12, acc: 13, file: 14, open: 15 };
+// The script finds each column by its position. Do not move columns by hand in the sheet.
+var HEADERS = ["Time", "Photo", "Open photo", "Plant", "Contributor", "Suggested by Pl@ntNet", "Name check", "Approved",
+               "Reviewer note", "Location", "Contributor's note", "Latitude", "Longitude", "Accuracy (m)", "File ID"];
+var COL = { time: 1, photo: 2, open: 3, plant: 4, by: 5, ai: 6, check: 7, approved: 8, reviewNote: 9, map: 10, note: 11, lat: 12, lng: 13, acc: 14, file: 15 };
+var FROZEN_COLUMNS = COL.plant;   // Time, Photo, Open photo and Plant stay visible while scrolling sideways
+
+/** Column letter (A, B, C ...) of a column number. */
+function letter_(n) { return String.fromCharCode(64 + n); }
 
 // Addresses of a photo in Drive. "lh3" gives the picture itself at a chosen width; it works because each
 // photo is shared as "anyone with the link can view".
@@ -37,7 +42,7 @@ function setup() {
   var sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET, 0);
   sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#1f3a2b").setFontColor("#ffffff");
   sh.setFrozenRows(1);
-  sh.setFrozenColumns(3);
+  sh.setFrozenColumns(FROZEN_COLUMNS);
   sh.setColumnWidth(COL.photo, 130);
   sh.setColumnWidth(COL.plant, 160);
   sh.setColumnWidth(COL.ai, 220);
@@ -57,14 +62,7 @@ function setup() {
   ]);
 
   // Summary tab: uploads and approved photos per plant.
-  var sum = ss.getSheetByName("Summary") || ss.insertSheet("Summary");
-  sum.clear();
-  sum.getRange("A1").setFormula(
-    '=QUERY({' + SHEET + '!C2:C, ARRAYFORMULA(N(' + SHEET + '!G2:G))}, ' +
-    '"select Col1, count(Col1), sum(Col2) where Col1 is not null group by Col1 order by Col1 ' +
-    'label Col1 \'Plant\', count(Col1) \'Uploads\', sum(Col2) \'Approved\'", 0)');
-  sum.getRange("A1:C1").setFontWeight("bold");
-  sum.setColumnWidth(1, 220);
+  writeSummary_(ss);
 
   getFolder_();
   onOpen();
@@ -80,7 +78,7 @@ function onOpen() {
     .addItem("Show all", "showAll")
     .addSeparator()
     .addItem("View photo of the selected row", "viewSelectedPhoto")
-    .addItem("Repair photo previews and links (all rows)", "repairPhotoCells")
+    .addItem("Update layout and repair photo links (all rows)", "repairPhotoCells")
     .addToUi();
 }
 
@@ -114,11 +112,44 @@ function viewSelectedPhoto() {
   ui.showModalDialog(t.evaluate().setWidth(620).setHeight(600), "Photo in row " + row);
 }
 
-/** Rewrites the preview and the "Open photo" link of every row. Run once after updating the script. */
+/** The "Summary" tab: uploads and approved photos per plant. */
+function writeSummary_(ss) {
+  var sum = ss.getSheetByName("Summary") || ss.insertSheet("Summary");
+  var plant = letter_(COL.plant), ok = letter_(COL.approved);
+  sum.clear();
+  sum.getRange("A1").setFormula(
+    '=QUERY({' + SHEET + '!' + plant + '2:' + plant + ', ARRAYFORMULA(N(' + SHEET + '!' + ok + '2:' + ok + '))}, ' +
+    '"select Col1, count(Col1), sum(Col2) where Col1 is not null group by Col1 order by Col1 ' +
+    'label Col1 \'Plant\', count(Col1) \'Uploads\', sum(Col2) \'Approved\'", 0)');
+  sum.getRange("A1:C1").setFontWeight("bold");
+  sum.setColumnWidth(1, 220);
+}
+
+/**
+ * Brings an older sheet to the current column layout ("Open photo" right after "Photo"), then rewrites
+ * the preview and the "Open photo" link of every row. Run once after updating the script; running it
+ * again does no harm.
+ */
 function repairPhotoCells() {
-  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
-  sh.getRange(1, COL.open).setValue(HEADERS[COL.open - 1]).setFontWeight("bold").setBackground("#1f3a2b").setFontColor("#ffffff");
-  sh.setColumnWidth(COL.open, 110);
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(SHEET);
+  var heads = function () { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); };
+  if (heads()[COL.open - 1] !== "Open photo") {
+    // Make room right after "Photo". The sheet moves every later column, with its tick boxes and colours, one place right.
+    sh.insertColumnAfter(COL.photo);
+    // Remove the "Open photo" column that the previous version of this script put after "File ID"
+    // (its heading may be missing if the old repair was never run, so look at the cells too).
+    var old = COL.file + 1;
+    if (sh.getLastColumn() >= old) {
+      var cells = sh.getRange(1, old, Math.max(sh.getLastRow(), 1), 1).getDisplayValues().map(function (r) { return r[0]; });
+      var onlyLinks = cells.slice(1).every(function (v) { return v === "" || v === "Open photo"; });
+      if (cells[0] === "Open photo" || (cells[0] === "" && onlyLinks && cells.indexOf("Open photo") > 0)) sh.deleteColumn(old);
+    }
+  }
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#1f3a2b").setFontColor("#ffffff");
+  sh.setColumnWidth(COL.open, 100);
+  sh.setFrozenColumns(FROZEN_COLUMNS);
+  writeSummary_(ss);
   // Older sheets have a filter that stops before the new column; widen it so sorting keeps rows together.
   var f = sh.getFilter();
   if (f && f.getRange().getNumColumns() < HEADERS.length) { f.remove(); sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).createFilter(); }
@@ -130,7 +161,7 @@ function repairPhotoCells() {
     var id = String(ids[i][0] || "").trim();
     if (id) { setPhotoCells_(sh, i + 2, id); fixed++; }
   }
-  SpreadsheetApp.getUi().alert("Done: " + fixed + " rows now have a preview and an \"Open photo\" link.");
+  SpreadsheetApp.getUi().alert("Done. \"Open photo\" is now next to the photo, and " + fixed + " rows have a preview and a link.");
 }
 
 function dataRange_() {
@@ -207,8 +238,8 @@ function doPost(e) {
 
     var row = last + 1;
     sh.getRange(row, 1, 1, HEADERS.length).setValues([[
-      new Date(), "", plant, by, ai, check, false, "",
-      "", clean_(d.note, 300), hasPlace ? lat : "", hasPlace ? lng : "", num_(d.accuracy, 0, 100000), file.getId(), ""
+      new Date(), "", "", plant, by, ai, check, false, "",
+      "", clean_(d.note, 300), hasPlace ? lat : "", hasPlace ? lng : "", num_(d.accuracy, 0, 100000), file.getId()
     ]]);
     setPhotoCells_(sh, row, file.getId());
     if (hasPlace) sh.getRange(row, COL.map).setFormula('=HYPERLINK("https://www.google.com/maps?q=' + lat + ',' + lng + '", "Open map")');

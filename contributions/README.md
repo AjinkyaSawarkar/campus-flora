@@ -41,9 +41,10 @@ Add a photo page ──► Google Apps Script ──► Drive folder "Campus Flo
 - To delete a photo completely, delete its row and delete the file in the Drive folder "Campus Flora uploads".
 - The **Summary** tab counts uploads and approved photos per plant.
 - **To see a photo large:** click any cell in its row, then **Campus Flora → View photo of the selected row**.
-  Each row also ends with an **Open photo** link that opens the photo in a new tab.
-- **Campus Flora → Repair photo previews and links** rewrites the small preview and the link of every row.
-  Run it once after updating the script, and again if previews ever stop showing.
+  Each row also has an **Open photo** link, next to the small preview, that opens the photo in a new tab.
+- **Campus Flora → Update layout and repair photo links** puts the columns in the order the script expects
+  and rewrites the small preview and the link of every row. Run it once after updating the script, and
+  again if previews ever stop showing. Never move columns by hand: the script finds them by position.
 
 ## Good to know
 

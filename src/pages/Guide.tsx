@@ -101,7 +101,7 @@ Tag ID: P146`}</pre>
           <ol className="list-decimal space-y-2 pl-6">
             <li>
               Look at the photo and the <strong>Plant</strong> name the visitor chose. To see the photo large, click any cell in its row and choose{" "}
-              <strong>Campus Flora → View photo of the selected row</strong>, or click the <strong>Open photo</strong> link at the end of the row.
+              <strong>Campus Flora → View photo of the selected row</strong>, or click the <strong>Open photo</strong> link next to the small preview.
             </li>
             <li>
               <strong>Name check</strong> compares it with an automatic guess: green means they agree, red means they differ, yellow means the guess was unsure.
