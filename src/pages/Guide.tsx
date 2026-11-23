@@ -99,7 +99,10 @@ Tag ID: P146`}</pre>
         <Section id="review" n={4} title="Review photos sent by visitors">
           <p>Open the Google Sheet <strong>“Campus Flora contributions”</strong>, tab <strong>Submissions</strong>. Each row is one photo.</p>
           <ol className="list-decimal space-y-2 pl-6">
-            <li>Look at the photo and the <strong>Plant</strong> name the visitor chose.</li>
+            <li>
+              Look at the photo and the <strong>Plant</strong> name the visitor chose. To see the photo large, click any cell in its row and choose{" "}
+              <strong>Campus Flora → View photo of the selected row</strong>, or click the <strong>Open photo</strong> link at the end of the row.
+            </li>
             <li>
               <strong>Name check</strong> compares it with an automatic guess: green means they agree, red means they differ, yellow means the guess was unsure.
               The guess can be wrong, so trust your own eyes.

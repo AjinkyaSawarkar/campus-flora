@@ -364,6 +364,12 @@ export const findByTag = (entries: Entry[], tag: string) => {
 
 export const inCollection = (entries: Entry[], id: string) => entries.filter((e) => e.collections.includes(id as CollectionId));
 export const withPhotos = (entries: Entry[]) => entries.filter((e) => e.images.length > 0);
+/** True for the stand-in pictures taken from Wikimedia Commons, which are not photos of our own plants. */
+export const isStandIn = (url: string) => url.includes("wikimedia.org");
+/** How many real photos a plant has: taken on campus (Blogger) or sent by visitors and approved. Stand-ins are not counted. */
+export const campusPhotos = (e: Entry) => e.images.filter((u) => !isStandIn(u)).length;
+/** Plants that have at least one real campus photo. */
+export const withCampusPhotos = (entries: Entry[]) => entries.filter((e) => campusPhotos(e) > 0);
 export const newestFirst = (a: Entry, b: Entry) => (Date.parse(b.published ?? "") || 0) - (Date.parse(a.published ?? "") || 0);
 
 /** Featured plants for the hero: pinned names first, then one plant from each of several collections, chosen by date. */

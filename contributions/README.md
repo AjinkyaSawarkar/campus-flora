@@ -40,6 +40,10 @@ Add a photo page ──► Google Apps Script ──► Drive folder "Campus Flo
   waiting for review" hides the approved ones.
 - To delete a photo completely, delete its row and delete the file in the Drive folder "Campus Flora uploads".
 - The **Summary** tab counts uploads and approved photos per plant.
+- **To see a photo large:** click any cell in its row, then **Campus Flora → View photo of the selected row**.
+  Each row also ends with an **Open photo** link that opens the photo in a new tab.
+- **Campus Flora → Repair photo previews and links** rewrites the small preview and the link of every row.
+  Run it once after updating the script, and again if previews ever stop showing.
 
 ## Good to know
 

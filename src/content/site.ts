@@ -53,7 +53,7 @@ export const navItems = [
  */
 export const ENOUGH_PHOTOS = 7;
 
-export const CONTRIBUTIONS_URL = "https://script.google.com/macros/s/AKfycbzPfZ3RGt-Z6Xvy8iLpD3TFwEJ_dCtKPSZiLLBFZi859gMGgGihX_1X5DkiOw6xC1vReQ/exec";
+export const CONTRIBUTIONS_URL = "https://script.google.com/macros/s/AKfycbyL3k5PCPhVZQnFvd7fAatCB9KoHH3m0MHSzYaReQeWrJhcZfZVZHR2O-CeJ7ggVWJYZA/exec";
 //https://script.google.com/macros/s/AKfycbyfALsLIuiD697LWNncjiBlnFPV6m0ZA5EP6hvyY9f77k8WIr1n0qTQn_05GvojwQUiGg/exec
 
 /**

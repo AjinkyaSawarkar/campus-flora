@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearch } from "wouter";
-import { matches, norm, useCatalog, type Entry } from "../lib/catalog";
+import { campusPhotos, matches, norm, useCatalog, type Entry } from "../lib/catalog";
 import { ENOUGH_PHOTOS } from "../content/site";
 import { seededRandom } from "../lib/flora";
 import { onCampus } from "../lib/geo";
@@ -11,7 +11,6 @@ const NOT_SURE = "Not sure";
 const field = "w-full rounded-xl bg-white px-4 py-3 text-base ring-1 ring-ink/15 outline-none focus:ring-2 focus:ring-forest";
 
 /** Photos taken on campus (Blogger and approved uploads), not the Wikimedia stand-in. */
-const campusPhotos = (e: Entry) => e.images.filter((u) => !u.includes("wikimedia.org")).length;
 
 function PhotoTips({ open }: { open: boolean }) {
   return (
@@ -63,6 +62,10 @@ export default function Contribute() {
   const { entries } = useCatalog();
   const wanted = new URLSearchParams(useSearch()).get("plant") ?? "";
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  // Phones and tablets can open the camera straight away. On a computer the camera button would only open the
+  // same file window as "Choose from gallery", so it is shown only on touch screens.
+  const [hasCamera] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
 
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [photoError, setPhotoError] = useState("");
@@ -157,6 +160,7 @@ export default function Contribute() {
     setDone(false);
     setError("");
     if (fileInput.current) fileInput.current.value = "";
+    if (cameraInput.current) cameraInput.current.value = "";
   };
 
   const submit = async (ev: FormEvent) => {
@@ -229,17 +233,40 @@ export default function Contribute() {
       <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         <Step n={1} title="The photo">
           <PhotoTips open={!photo} />
+          {/* Two hidden inputs: one opens the camera directly (capture), the other opens the photo library. */}
+          <input ref={cameraInput} id="photo-camera" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
           <input ref={fileInput} id="photo" type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
           {photo ? (
             <div className="flex items-start gap-4">
               <img src={photo.previewUrl} alt="Your photo" className="h-36 w-36 rounded-xl object-cover" />
-              <label htmlFor="photo" className="btn-line cursor-pointer">Change photo</label>
+              <div className="flex flex-col gap-2">
+                {hasCamera && <label htmlFor="photo-camera" className="btn-line cursor-pointer text-center">Take another photo</label>}
+                <label htmlFor="photo" className="btn-line cursor-pointer text-center">{hasCamera ? "Choose a different one" : "Change photo"}</label>
+              </div>
             </div>
           ) : (
-            <label htmlFor="photo" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-ink/25 px-4 py-10 text-center hover:border-forest">
-              <span className="btn-dark">Take or choose a photo</span>
+            <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-ink/25 px-4 py-8 text-center">
+              <div className="flex flex-wrap justify-center gap-3">
+                {hasCamera && (
+                  <label htmlFor="photo-camera" className="btn-dark inline-flex cursor-pointer items-center gap-2">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                    Take a photo
+                  </label>
+                )}
+                <label htmlFor="photo" className={`${hasCamera ? "btn-line" : "btn-dark"} inline-flex cursor-pointer items-center gap-2`}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="10" r="2" />
+                    <path d="m21 16-5-5-9 9" />
+                  </svg>
+                  {hasCamera ? "Choose from gallery" : "Choose a photo"}
+                </label>
+              </div>
               <span className="text-sm text-ink/60">One plant per photo. Close-ups of leaves or flowers work best.</span>
-            </label>
+            </div>
           )}
           {photoError && <p role="alert" className="mt-3 text-clay">{photoError}</p>}
         </Step>

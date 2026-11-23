@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { categories, GROUPS } from "../content/site";
-import { inCollection, matches, newestFirst, useCatalog, withPhotos, type Entry } from "../lib/catalog";
+import { inCollection, matches, newestFirst, useCatalog, withCampusPhotos, campusPhotos, type Entry } from "../lib/catalog";
 import PlantCard from "../components/PlantCard";
 import NotFound from "./NotFound";
 
@@ -15,7 +15,7 @@ const SORTS: { id: Sort; label: string }[] = [
 ];
 const sorters: Record<Sort, (a: Entry, b: Entry) => number> = {
   az: (a, b) => a.name.localeCompare(b.name),
-  photos: (a, b) => b.images.length - a.images.length || a.name.localeCompare(b.name),
+  photos: (a, b) => campusPhotos(b) - campusPhotos(a) || b.images.length - a.images.length || a.name.localeCompare(b.name),
   new: newestFirst,
 };
 
@@ -63,13 +63,13 @@ export default function Category({ id }: { id: string }) {
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
   }, [base]);
   const items = useMemo(
-    () => base.filter((e) => matches(e, q) && (!feature || e.features.includes(feature)) && (!photosOnly || e.images.length > 0)).sort(sorters[sort]),
+    () => base.filter((e) => matches(e, q) && (!feature || e.features.includes(feature)) && (!photosOnly || campusPhotos(e) > 0)).sort(sorters[sort]),
     [base, q, feature, photosOnly, sort],
   );
 
   if (!isAll && !cat) return <NotFound />;
 
-  const photographed = withPhotos(base).length;
+  const photographed = withCampusPhotos(base).length;
   const filtered = q.trim() || feature || photosOnly;
   // The biodiversity plantation is shown in its two sub-lists, as in the horticulture plan.
   const grouped = cat?.id === "biodiversity" && !filtered && sort === "az";
@@ -124,7 +124,7 @@ export default function Category({ id }: { id: string }) {
           </label>
           <label className={`${control} flex cursor-pointer items-center gap-2`}>
             <input type="checkbox" checked={photosOnly} onChange={(e) => setPhotosOnly(e.target.checked)} className="accent-forest" />
-            With photos
+            With campus photos
           </label>
           <p className="ml-auto text-sm text-ink/60" aria-live="polite">{items.length} {items.length === 1 ? "plant" : "plants"}</p>
         </div>

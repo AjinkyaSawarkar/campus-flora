@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { Link } from "wouter";
 import { DEFAULT_BLOG_ID } from "../../shared/blogger";
 import { inventory } from "../content/inventory";
-import { nextTag, useCatalog } from "../lib/catalog";
+import { campusPhotos, nextTag, useCatalog } from "../lib/catalog";
 import type { Plant } from "../lib/plants";
 
 /** Address of a post in Blogger's editor (works for the blog's authors). */
@@ -52,7 +52,7 @@ export default function Check() {
   const layout = report.posts.filter((p) => p.problems.length);
   const newWithProblems = report.newPlants.filter((p) => p.problems.length);
   const noPost = useMemo(() => entries.filter((e) => e.inInventory && !e.post), [entries]);
-  const noPhoto = useMemo(() => entries.filter((e) => !e.images.some((u) => !u.includes("wikimedia.org"))), [entries]);
+  const noPhoto = useMemo(() => entries.filter((e) => campusPhotos(e) === 0), [entries]);
   const openQuestions = inventory.filter((sp) => sp.review);
   const suggested = nextTag(entries);
 

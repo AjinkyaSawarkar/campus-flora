@@ -1,14 +1,14 @@
 import { Link } from "wouter";
 import { categories } from "../content/site";
-import { inCollection, withPhotos, type Entry } from "../lib/catalog";
+import { inCollection, withCampusPhotos, type Entry } from "../lib/catalog";
 
-/** The 8 collections as photo tiles, each with its size and how much of it has been photographed. */
+/** The 8 collections as photo tiles, each with its size and how much of it has been photographed on campus (stand-in pictures from Wikimedia are not counted). */
 export default function CollectionTiles({ entries, loading }: { entries: Entry[]; loading?: boolean }) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {categories.map((c) => {
         const items = inCollection(entries, c.id);
-        const done = withPhotos(items).length;
+        const done = withCampusPhotos(items).length;
         const pct = items.length ? Math.round((done / items.length) * 100) : 0;
         return (
           <li key={c.id}>

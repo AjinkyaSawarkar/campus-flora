@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
 import { usePlantingStats } from "../lib/sitePages";
-import { featured, floweringIn, newestFirst, useCatalog, withPhotos } from "../lib/catalog";
+import { featured, floweringIn, newestFirst, useCatalog, withCampusPhotos, withPhotos } from "../lib/catalog";
 import { MONTH_NAMES } from "../lib/flora";
 import ScrollHero from "../components/ScrollHero";
 import PlantCard from "../components/PlantCard";
@@ -23,7 +23,7 @@ export default function Home() {
   const newest = useMemo(() => withPhotos(entries).filter((e) => e.published).sort(newestFirst).slice(0, 10), [entries]);
   const month = new Date().getMonth();
   const inFlower = useMemo(() => withPhotos(floweringIn(entries, month)).slice(0, 10), [entries, month]);
-  const photographed = withPhotos(entries).length;
+  const photographed = withCampusPhotos(entries).length;
   const plantingStats = usePlantingStats();
   const total = entries.length;
 

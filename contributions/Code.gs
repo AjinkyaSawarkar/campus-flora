@@ -17,8 +17,19 @@ var HIDE_LOCATION = ["Red Sanders", "Sandalwood"];
 
 var SHEET = "Submissions";
 var HEADERS = ["Time", "Photo", "Plant", "Contributor", "Suggested by Pl@ntNet", "Name check", "Approved",
-               "Reviewer note", "Location", "Contributor's note", "Latitude", "Longitude", "Accuracy (m)", "File ID"];
-var COL = { time: 1, photo: 2, plant: 3, by: 4, ai: 5, check: 6, approved: 7, reviewNote: 8, map: 9, note: 10, lat: 11, lng: 12, acc: 13, file: 14 };
+               "Reviewer note", "Location", "Contributor's note", "Latitude", "Longitude", "Accuracy (m)", "File ID", "Open photo"];
+var COL = { time: 1, photo: 2, plant: 3, by: 4, ai: 5, check: 6, approved: 7, reviewNote: 8, map: 9, note: 10, lat: 11, lng: 12, acc: 13, file: 14, open: 15 };
+
+// Addresses of a photo in Drive. "lh3" gives the picture itself at a chosen width; it works because each
+// photo is shared as "anyone with the link can view".
+function photoUrl_(id, width) { return "https://lh3.googleusercontent.com/d/" + id + "=w" + width; }
+function driveUrl_(id) { return "https://drive.google.com/file/d/" + id + "/view"; }
+
+/** Writes the small preview and the "Open photo" link of one row, from the File ID in that row. */
+function setPhotoCells_(sh, row, id) {
+  sh.getRange(row, COL.photo).setFormula('=IMAGE("' + photoUrl_(id, 300) + '")');
+  sh.getRange(row, COL.open).setFormula('=HYPERLINK("' + driveUrl_(id) + '", "Open photo")');
+}
 
 /** Run once after pasting this script: creates the tabs, headers, tick boxes and the Drive folder. */
 function setup() {
@@ -32,6 +43,7 @@ function setup() {
   sh.setColumnWidth(COL.ai, 220);
   sh.setColumnWidth(COL.reviewNote, 200);
   sh.setColumnWidth(COL.note, 220);
+  sh.setColumnWidth(COL.open, 110);
   sh.getRange(2, COL.approved, sh.getMaxRows() - 1, 1).insertCheckboxes();
   sh.getRange(2, COL.time, sh.getMaxRows() - 1, 1).setNumberFormat("d mmm yyyy, h:mm");
   if (!sh.getFilter()) sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).createFilter();
@@ -66,7 +78,59 @@ function onOpen() {
     .addItem("Newest first", "sortByNewest")
     .addItem("Show only photos waiting for review", "showWaiting")
     .addItem("Show all", "showAll")
+    .addSeparator()
+    .addItem("View photo of the selected row", "viewSelectedPhoto")
+    .addItem("Repair photo previews and links (all rows)", "repairPhotoCells")
     .addToUi();
+}
+
+/**
+ * Shows the photo of the row where the cursor is, in a large window over the sheet, with its details.
+ * Click any cell of a row first, then use the menu.
+ */
+function viewSelectedPhoto() {
+  var ui = SpreadsheetApp.getUi();
+  var sh = SpreadsheetApp.getActiveSheet();
+  var row = sh.getActiveRange() ? sh.getActiveRange().getRow() : 0;
+  if (sh.getName() !== SHEET || row < 2) return ui.alert("First click any cell in a photo's row on the " + SHEET + " tab, then try again.");
+  var v = sh.getRange(row, 1, 1, COL.file).getValues()[0];
+  var id = String(v[COL.file - 1] || "").trim();
+  if (!id) return ui.alert("Row " + row + " has no File ID, so its photo cannot be found.");
+  // The template escapes these values, so text typed by visitors cannot change the window.
+  var t = HtmlService.createTemplate(
+    '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">' +
+    '<img src="<?= src ?>" referrerpolicy="no-referrer" alt="Photo" style="display:block;max-width:100%;max-height:440px;margin:0 auto;border-radius:6px">' +
+    '<p style="margin:12px 0 4px"><b>Plant:</b> <?= plant ?> &nbsp; <b>By:</b> <?= by ?></p>' +
+    '<p style="margin:4px 0"><b>Pl@ntNet:</b> <?= ai ?> &nbsp; <b>Name check:</b> <?= check ?></p>' +
+    '<? if (note) { ?><p style="margin:4px 0"><b>Note:</b> <?= note ?></p><? } ?>' +
+    '<p style="margin:10px 0 0"><a href="<?= full ?>" target="_blank">Open full size in a new tab</a></p></div>');
+  t.src = photoUrl_(id, 1000);
+  t.full = driveUrl_(id);
+  t.plant = String(v[COL.plant - 1]);
+  t.by = String(v[COL.by - 1]).replace(/^'/, "");
+  t.ai = String(v[COL.ai - 1] || "none");
+  t.check = String(v[COL.check - 1] || "");
+  t.note = String(v[COL.note - 1] || "");
+  ui.showModalDialog(t.evaluate().setWidth(620).setHeight(600), "Photo in row " + row);
+}
+
+/** Rewrites the preview and the "Open photo" link of every row. Run once after updating the script. */
+function repairPhotoCells() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+  sh.getRange(1, COL.open).setValue(HEADERS[COL.open - 1]).setFontWeight("bold").setBackground("#1f3a2b").setFontColor("#ffffff");
+  sh.setColumnWidth(COL.open, 110);
+  // Older sheets have a filter that stops before the new column; widen it so sorting keeps rows together.
+  var f = sh.getFilter();
+  if (f && f.getRange().getNumColumns() < HEADERS.length) { f.remove(); sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).createFilter(); }
+  var last = sh.getLastRow();
+  if (last < 2) return;
+  var ids = sh.getRange(2, COL.file, last - 1, 1).getValues();
+  var fixed = 0;
+  for (var i = 0; i < ids.length; i++) {
+    var id = String(ids[i][0] || "").trim();
+    if (id) { setPhotoCells_(sh, i + 2, id); fixed++; }
+  }
+  SpreadsheetApp.getUi().alert("Done: " + fixed + " rows now have a preview and an \"Open photo\" link.");
 }
 
 function dataRange_() {
@@ -144,9 +208,9 @@ function doPost(e) {
     var row = last + 1;
     sh.getRange(row, 1, 1, HEADERS.length).setValues([[
       new Date(), "", plant, by, ai, check, false, "",
-      "", clean_(d.note, 300), hasPlace ? lat : "", hasPlace ? lng : "", num_(d.accuracy, 0, 100000), file.getId()
+      "", clean_(d.note, 300), hasPlace ? lat : "", hasPlace ? lng : "", num_(d.accuracy, 0, 100000), file.getId(), ""
     ]]);
-    sh.getRange(row, COL.photo).setFormula('=IMAGE("https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w300")');
+    setPhotoCells_(sh, row, file.getId());
     if (hasPlace) sh.getRange(row, COL.map).setFormula('=HYPERLINK("https://www.google.com/maps?q=' + lat + ',' + lng + '", "Open map")');
     sh.getRange(row, COL.approved).insertCheckboxes();
     sh.setRowHeight(row, 100);
