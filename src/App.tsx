@@ -8,6 +8,7 @@ import Contribute from "./pages/Contribute";
 import MapPage from "./pages/MapPage";
 import Guide from "./pages/Guide";
 import TagRedirect from "./pages/TagRedirect";
+import BlogRedirect from "./pages/BlogRedirect";
 import Check from "./pages/Check";
 import NotFound from "./pages/NotFound";
 import Shell from "./components/Shell";
@@ -26,6 +27,7 @@ export default function App() {
           </Route>
           <Route path="/plant/:slug">{(p) => <PlantPage slug={p.slug} />}</Route>
           <Route path="/p/:tag">{(p) => <TagRedirect tag={p.tag} />}</Route>
+          <Route path="/blog/:postId">{(p) => <BlogRedirect postId={p.postId} />}</Route>
           <Route path="/contribute" component={Contribute} />
           <Route path="/map" component={MapPage} />
           <Route path="/guide" component={Guide} />
