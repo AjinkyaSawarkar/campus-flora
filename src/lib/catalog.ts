@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { inventory, type CollectionId, type Species } from "../content/inventory";
+import { inventory, MERGED_TAGS, type CollectionId, type Species } from "../content/inventory";
 import { categories } from "../content/site";
 import { labelHasTag, usePlants, type Plant } from "./plants";
 import { monthsIn, plantProfile, postField, seededRandom } from "./flora";
@@ -231,7 +231,7 @@ function buildCatalog(posts: Plant[]): { entries: Entry[]; report: Omit<CatalogR
   });
 
   // Posts about plants that are not in the inventory still get a page (and may carry their own tag ID).
-  const usedTags = new Set(inventory.map((sp) => sp.tag));
+  const usedTags = new Set([...inventory.map((sp) => sp.tag), ...Object.keys(MERGED_TAGS)]);
   const looseByTitle = new Map<string, Plant[]>();
   for (const p of loose) looseByTitle.set(nameKey(p.title), [...(looseByTitle.get(nameKey(p.title)) ?? []), p]);
   for (const ps of looseByTitle.values()) {
@@ -359,7 +359,8 @@ export function nextTag(entries: Entry[]): string {
 
 export const findByTag = (entries: Entry[], tag: string) => {
   const t = tag.trim().toUpperCase();
-  return entries.find((e) => e.tag === t);
+  const to = MERGED_TAGS[t] ?? t;
+  return entries.find((e) => e.tag === to);
 };
 
 export const inCollection = (entries: Entry[], id: string) => entries.filter((e) => e.collections.includes(id as CollectionId));

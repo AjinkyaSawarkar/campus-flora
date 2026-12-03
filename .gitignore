@@ -7,6 +7,7 @@ dist
 .env.*
 !.env.example
 content-pipeline/
+blogger-theme/
 # content-pipeline/.env
 # content-pipeline/token.json
 # content-pipeline/client_secret.json
