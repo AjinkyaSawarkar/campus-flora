@@ -56,17 +56,31 @@ export function extractImageUrls(html?: string, apiImages?: { url: string }[]): 
   return out;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", lt: "<", gt: ">", quot: '"', apos: "'", amp: "&",
+  lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d",
+  ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", deg: "\u00b0", times: "\u00d7",
+};
+
+/**
+ * Turns one HTML character code back into the character. Blogger and the post editor write some
+ * characters as codes: an apostrophe can arrive as &#39; or &#x27;, a dash as &#8211; or &ndash;.
+ * All of them are decoded in one pass, so "&amp;#39;" correctly stays "&#39;" as written.
+ */
+function decodeEntity(whole: string, code: string): string {
+  if (code[0] === "#") {
+    const n = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n === 160 ? 32 : n) : whole;
+  }
+  return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
+}
+
 export function htmlToText(html = ""): string {
   return html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
+    .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, decodeEntity)
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
     .filter(Boolean)
